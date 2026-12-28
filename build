@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # board-os-template: three systems for a Raspberry Pi 3, and the same small program on each. One command, no hand steps.
 #
-#   ./build                all three cards
+#   ./build                all three cards, at the same time
 #   ./build full-linux     Raspberry Pi OS Lite and the egg:   .work/out/full-linux.img
 #   ./build small-linux    OpenWrt and the egg:                .work/out/small-linux.img
 #   ./build bare-metal     only the egg, no Linux (Circle):    .work/out/bare-metal.img
@@ -11,7 +11,8 @@
 #   ./build shell          a shell in the tool box
 #
 # Everything lands in .work/ next to this script. It needs git, curl, docker with buildx, and an x86 processor with 64 bits.
-# DOWNLOADS=FOLDER: look there first for the large downloads. Their checksums count there, too.
+# It uses every processor core; CPUS=4 ./build keeps it to four. DOCKER_OPTIONS="--network host" helps
+# where names resolve slowly inside docker. DOWNLOADS=FOLDER: look there first for the large downloads. Their checksums count there, too.
 set -euo pipefail
 lab=$(cd "$(dirname "$0")" && pwd)
 work=${BOARD_OS_WORK:-$lab/.work}
@@ -34,10 +35,11 @@ tools() {
 }
 
 # Runs a command in the tool box, as the calling user, with this repository at /lab and .work at /work. No swap: a fault may stop the
-# container, not this computer
+# container, not this computer. DOCKER_OPTIONS stays without quotes: it may be several words
+# shellcheck disable=SC2086
 in_tools() {
   tools
-  docker run --rm -i --user "$(id -u):$(id -g)" --memory 3g --memory-swap 3g --cpus "$(($(nproc) < 4 ? $(nproc) : 4))" \
+  docker run --rm -i --user "$(id -u):$(id -g)" --memory 3g --memory-swap 3g ${CPUS:+--cpus "$CPUS"} ${DOCKER_OPTIONS:-} \
     -v "$lab:/lab:ro" -v "$work:/work" -e COMMIT="$(commit)" "$tools_tag" "$@"
 }
 
@@ -57,7 +59,7 @@ fetch() {                                                      # fetch URL SHA25
   echo "$2  $to" | sha256sum -c --quiet
 }
 
-egg() { in_tools /lab/tools/make-egg.sh; }                     # the program for both Linux systems: .work/egg
+egg() { [ -n "${egg_is_made:-}" ] || in_tools /lab/tools/make-egg.sh; }     # the program for both Linux systems: .work/egg
 
 full_linux() { fetch "${raspios[@]}"; egg; in_tools /lab/full-linux/make-card.sh "/work/download/${raspios[0]##*/}"; }
 
@@ -71,6 +73,8 @@ small_linux() {
     [ ! -d "$at" ] || mv "$at" "$at.before-$(date +%s)"
     mv "$at.new" "$at"
   fi
+  mkdir -p "$work/download/openwrt-packages"                   # they come one by one, which takes longer than all the rest. So they stay
+  [ -e "$at/dl" ] || ln -s ../download/openwrt-packages "$at/dl"
   egg
   in_tools /lab/small-linux/make-card.sh
 }
@@ -81,10 +85,22 @@ bare_metal() {
     [ -d "$at/.git" ] || git init -q "$at"
     git -C "$at" fetch -q --depth 1 "$circle_url" "$circle_commit"
     git -C "$at" -c advice.detachedHead=false checkout -q "$circle_commit"
-    in_tools bash -c 'cd "$1" && ./configure -f -r 3 -p /opt/arm/bin/aarch64-none-elf- > /dev/null && ./makeall --nosample -j4 > make.log 2>&1 || { tail -30 make.log; exit 1; }' - "/work/${at##*/}"
+    in_tools bash -c 'cd "$1" && ./configure -f -r 3 -p /opt/arm/bin/aarch64-none-elf- > /dev/null && ./makeall --nosample -j"$(nproc)" > make.log 2>&1 || { tail -30 make.log; exit 1; }' - "/work/${at##*/}"
     touch "$at/ready"
   fi
   in_tools /lab/bare-metal/make-card.sh "/work/${at##*/}"
+}
+
+together() {                                                   # together SYSTEM...: at the same time, each with a log in .work
+  local system failed=0
+  local -A jobs
+  tools; egg; egg_is_made=1
+  for system in "$@"; do ("${system//-/_}") > "$work/$system.build.log" 2>&1 & jobs[$system]=$!; done
+  for system in "$@"; do
+    if wait "${jobs[$system]}"; then tail -n 2 "$work/$system.build.log"
+    else failed=1; echo "FAILED  $system: $work/$system.build.log"; tail -n 20 "$work/$system.build.log"; fi
+  done
+  return $failed
 }
 
 mkdir -p "$work/download" "$work/out"
@@ -92,10 +108,11 @@ case "${1:-all}" in
   full-linux) full_linux ;;
   small-linux) small_linux ;;
   bare-metal) bare_metal ;;
-  all) bare_metal; small_linux; full_linux ;;
+  all) together bare-metal small-linux full-linux ;;
+  small-ones) together bare-metal small-linux ;;               # what the other computer does for ./build-with
   test) egg; in_tools /work/egg/egg-test ;;
   tools) tools ;;
   downloads) fetch "${raspios[@]}"; fetch "${openwrt[@]}" ;;
   shell) shift; in_tools "${@:-bash}" ;;
-  *) sed -n '2,15p' "$0"; exit 2 ;;
+  *) sed -n '2,16p' "$0"; exit 2 ;;
 esac
