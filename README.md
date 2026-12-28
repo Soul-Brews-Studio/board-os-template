@@ -21,7 +21,8 @@ You need docker with buildx, git, curl and a 64-bit x86 computer. Nothing gets i
 ./prove small-linux      # all that this template claims about it
 ```
 
-Without a name, `./build` and `./prove` do all three.
+Without a name, `./build` and `./prove` do all three. With [just](https://just.systems), `just` lists every command, and `just bench` measures
+how fast your computer makes the cards.
 
 ## Make it yours
 
