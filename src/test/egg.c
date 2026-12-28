@@ -1,5 +1,5 @@
 /* Tests of src/egg.c on this computer, with checkers for memory errors and undefined behaviour. "egg-test picture W H STAGE WORD" writes a PPM. */
-#include "../src/egg.h"
+#include "../egg.h"
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>

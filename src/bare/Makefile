@@ -1,4 +1,4 @@
-# Makes kernel8.img in the current folder. ../../build says where Circle and this repository are: CIRCLEHOME, LAB
+# Makes kernel8.img in the current folder. scripts/build says where Circle and this repository are: CIRCLEHOME, LAB
 OBJS = main.o egg.o
 LIBS = $(CIRCLEHOME)/lib/libcircle.a
 VPATH = $(LAB)/src/bare:$(LAB)/src
