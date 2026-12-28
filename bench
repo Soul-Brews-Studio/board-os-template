@@ -1,0 +1,23 @@
+#!/usr/bin/env bash
+# How fast this computer makes the three cards, each time from nothing:   ./bench [ROUNDS]
+#
+# The tool box and the two large downloads come first and do not count. Circle's source and OpenWrt's packages do come over the network
+# within the measured time. The build uses 4 processor cores at most, on every computer. Each round stays in .work/bench/.
+set -euo pipefail
+cd "$(dirname "$0")"
+rounds=${1:-2}
+echo "$(uname -n): $(sed -n 's/^model name[^:]*: //p' /proc/cpuinfo | head -1), $(nproc) threads, commit $(git rev-parse --short HEAD)"
+./build tools > /dev/null 2>&1 || { echo "the tool box could not be built: ./build tools"; exit 1; }
+./build downloads
+for round in $(seq "$rounds"); do
+  at=$PWD/.work/bench/$(date +%Y%m%d-%H%M%S)
+  mkdir -p "$at/download"
+  cp -l .work/download/*.xz .work/download/*.zst "$at/download/"
+  for system in bare-metal small-linux full-linux; do
+    load=$(cut -d' ' -f1 /proc/loadavg) begin=$(date +%s%N)
+    BOARD_OS_WORK=$at ./build "$system" > "$at/$system.log" 2>&1 || { echo "FAILED  $system: $at/$system.log"; exit 1; }
+    ms=$((($(date +%s%N) - begin) / 1000000))
+    printf 'round %d  %-12s %4d.%d s   load before: %s   card %s\n' "$round" "$system" $((ms / 1000)) $((ms % 1000 / 100)) "$load" \
+      "$(cut -c1-12 "$at/out/$system.sha256")"
+  done
+done

@@ -7,6 +7,7 @@
 #   ./build bare-metal     only the egg, no Linux (Circle):    .work/out/bare-metal.img
 #   ./build test           the tests of src/egg.c, on this computer
 #   ./build tools          only the tool box (docker)
+#   ./build downloads      only the two large downloads, 0.6 GB
 #   ./build shell          a shell in the tool box
 #
 # Everything lands in .work/ next to this script. It needs git, curl, docker with buildx, and an x86 processor with 64 bits.
@@ -92,6 +93,7 @@ case "${1:-all}" in
   all) bare_metal; small_linux; full_linux ;;
   test) egg; in_tools /work/egg/egg-test ;;
   tools) tools ;;
+  downloads) fetch "${raspios[@]}"; fetch "${openwrt[@]}" ;;
   shell) shift; in_tools "${@:-bash}" ;;
-  *) sed -n '2,14p' "$0"; exit 2 ;;
+  *) sed -n '2,15p' "$0"; exit 2 ;;
 esac
