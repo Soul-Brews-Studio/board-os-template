@@ -1,0 +1,4 @@
+# Words that full-linux adds to the cmdline.txt of Raspberry Pi OS. On the card it is one line without comments.
+word=HATCHED              # what the egg says: A to Z, 0 to 9, - . ! and _ for a space, up to 16
+fbcon=map:1               # the text console goes to a monitor that does not exist: ours is 0
+quiet loglevel=3 systemd.show_status=no vt.global_cursor_default=0

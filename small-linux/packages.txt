@@ -1,0 +1,12 @@
+# OpenWrt is made for routers. A line with "-" takes something away that a screen does not need; other lines add a package.
+# A device that gives out addresses to a network that has a router already is a fault that others notice first
+-dnsmasq
+-odhcpd-ipv6only
+-odhcp6c
+-firewall4
+-nftables
+-kmod-nft-offload
+-ppp
+-ppp-mod-pppoe
+# SSH without a password for root. Take this line away only together with a key in files/etc/dropbear/authorized_keys
+-dropbear

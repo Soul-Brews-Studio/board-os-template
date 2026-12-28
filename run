@@ -1,0 +1,9 @@
+#!/usr/bin/env bash
+# A finished card in an emulated Raspberry Pi 3 (QEMU), until its monitor shows the hatched egg.
+#
+#   ./run full-linux | small-linux | bare-metal   [--word PIP] [--size 800x480] [--starts 2] [--seconds 600]
+#
+# The monitor as it was at the end: .work/run/SYSTEM/shown.png. The log of the serial port is next to it.
+set -euo pipefail
+case "${1:-}" in full-linux | small-linux | bare-metal) ;; *) sed -n '2,6p' "$0"; exit 2 ;; esac
+exec "$(dirname "$0")/build" shell python3 -B /lab/tools/pi.py "$@"

@@ -1,0 +1,6 @@
+# Services of Raspberry Pi OS that this card never starts, and why. A name less here, and it runs again.
+userconfig.service              asks for a user name on the monitor
+getty@tty1.service              a login on the monitor
+rpi-eeprom-update.service       nobody is there when an update of the firmware goes wrong
+apt-daily.timer                 nobody is there to install updates; build a new card instead
+apt-daily-upgrade.timer         "

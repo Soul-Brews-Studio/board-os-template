@@ -1,0 +1,6 @@
+# Words for Linux. On the card it is one line without comments. root=... comes from OpenWrt's own card.
+word=HATCHED              # what the egg says: A to Z, 0 to 9, - . ! and _ for a space, up to 16
+console=serial0,115200    # the log and a shell on a serial cable (GPIO 14 and 15)
+fbcon=map:1               # the text console goes to a monitor that does not exist: ours is 0
+quiet
+panic=5                   # when Linux itself fails, it starts again after 5 seconds

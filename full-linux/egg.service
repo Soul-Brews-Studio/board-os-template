@@ -1,0 +1,23 @@
+[Unit]
+Description=The egg on the monitor
+# As early as it can: it waits by itself for the monitor
+DefaultDependencies=no
+After=systemd-udevd.service
+Conflicts=shutdown.target
+Before=shutdown.target
+StartLimitIntervalSec=0
+
+[Service]
+ExecStart=/opt/egg/egg
+Restart=always
+RestartSec=1
+# No rights but the one it needs: the monitor
+DynamicUser=yes
+SupplementaryGroups=video
+NoNewPrivileges=yes
+ProtectSystem=strict
+ProtectHome=yes
+PrivateNetwork=yes
+
+[Install]
+WantedBy=multi-user.target

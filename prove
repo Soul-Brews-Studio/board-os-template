@@ -1,0 +1,43 @@
+#!/usr/bin/env bash
+# Everything that this template claims, tried with the finished cards of ./build. In the emulator only: nothing here says what a real board does.
+#
+#   ./prove                                         all of it
+#   ./prove full-linux | small-linux | bare-metal   one system
+#
+# Up to JOBS Pis run at once (2; each takes a processor or two and up to 1.5 GB). What each one said: .work/prove/
+set -uo pipefail
+cd "$(dirname "$0")" || exit 1
+work=${BOARD_OS_WORK:-.work}
+systems=("$@"); [ $# != 0 ] || systems=(full-linux small-linux bare-metal)
+
+if [ "${1:-}" = one ]; then                                    # one LOG WHAT COMMAND ...: used below
+  log=$2 what=$3; shift 3
+  want=0; if [ "$1" = not ]; then want=1; shift; fi
+  "$@" > "$log" 2>&1; rc=$?
+  last=$(tail -n 1 "$log")
+  # a run that has to fail must fail because it saw the other word, not because there was no picture
+  if { [ $want = 0 ] && [ $rc = 0 ]; } || { [ $want = 1 ] && [ $rc != 0 ] && [[ $last == "FAILED: "*", not PIPE" ]]; }; then echo "ok      $what | $last"; else echo "FAILED  $what | $last"; fi
+  exit 0
+fi
+
+mkdir -p "$work/prove"
+./build tools > /dev/null || exit 1                            # once, not in each of them
+egg=$(./build test 2>&1) || { echo "FAILED  $egg"; exit 1; }
+echo "ok      the egg: every pixel of 11 sizes, and no word breaks it | $egg"
+cases=()
+add() { cases+=("$work/prove/$s-$((${#cases[@]} / 12 % 3 + 1)).log" "$@"); }        # each case has 11 words, for xargs
+for s in "${systems[@]}"; do
+  [ -f "$work/out/$s.img" ] || { echo "there is no card for $s: ./build $s"; exit 1; }
+  add "$s: its word, and again after the plug was pulled" env ./run "$s" --starts 2 --seconds 600 --size 1280x720 --name="$s"
+  add "$s: another word on the card, another monitor" env ./run "$s" --word first_light! --seconds 600 --size 800x480 --name="$s-word"
+  add "$s: with a wrong word the comparison fails" not ./run "$s" --expect PIPE --seconds 600 --size 1280x720 --name="$s-wrong"
+done
+result=$(printf '%s\0' "${cases[@]}" | xargs -0 -n 12 -P "${JOBS:-2}" ./prove one | tee /dev/stderr)
+if [ ${#systems[@]} = 3 ]; then
+  if ./build shell python3 -Ic 'import sys; from PIL import Image
+p = [Image.open(f"/work/run/{s}/shown.png").convert("RGB").tobytes() for s in ("full-linux", "small-linux", "bare-metal")]; sys.exit(p[0] != p[1] or p[1] != p[2])'
+  then line="ok      all three monitors are the same, pixel by pixel"; else line="FAILED  the three monitors differ"; fi
+  echo "$line"; result+=$'\n'$line
+fi
+bad=$(grep -vc '^ok ' <<< "$result") all=$((${#cases[@]} / 12))
+if [ "$bad" = 0 ] && [ "$(grep -c '^ok ' <<< "$result")" -ge "$all" ]; then echo "all ok, in the emulator"; else echo "$bad FAILED, see $work/prove"; exit 1; fi

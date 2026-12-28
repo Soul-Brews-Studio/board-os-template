@@ -1,0 +1,2 @@
+# Words for the program. On the card it is one line without comments.
+word=HATCHED              # what the egg says: A to Z, 0 to 9, - . ! and _ for a space, up to 16
