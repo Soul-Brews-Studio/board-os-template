@@ -7,7 +7,7 @@ set -euo pipefail
 cd "$(dirname "$0")"
 rounds=${1:-2}
 echo "$(uname -n): $(sed -n 's/^model name[^:]*: //p' /proc/cpuinfo | head -1), $(nproc) threads, commit $(git rev-parse --short HEAD)"
-./build tools > /dev/null 2>&1 || { echo "the tool box could not be built: ./build tools"; exit 1; }
+made=$(./build tools 2>&1) || { tail -15 <<< "$made"; echo "FAILED  the tool box"; exit 1; }
 ./build downloads
 for round in $(seq "$rounds"); do
   at=$PWD/.work/bench/$(date +%Y%m%d-%H%M%S)

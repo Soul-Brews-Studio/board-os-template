@@ -28,7 +28,9 @@ tools_tag=board-os-tools:$(sha256sum < "$lab/tools/Dockerfile" | cut -c1-12)
 
 tools() {
   docker image inspect "$tools_tag" > /dev/null 2>&1 && return
-  docker build --resource memory=3g --resource memory-swap=3g -t "$tools_tag" "$lab/tools"
+  local limit=(--resource memory=3g --resource memory-swap=3g)
+  [[ $(docker buildx build --help) == *--resource* ]] || { limit=(); echo "This docker cannot limit the memory for making the tool box. It goes on without."; }
+  docker buildx build --load "${limit[@]}" -t "$tools_tag" "$lab/tools"
 }
 
 # Runs a command in the tool box, as the calling user, with this repository at /lab and .work at /work. No swap: a fault may stop the
