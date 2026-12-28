@@ -4,7 +4,7 @@
 set -euo pipefail
 . /lab/tools/card.sh
 mkdir -p /work/bare-metal && cd /work/bare-metal
-make -s -j4 -f /lab/src/bare/Makefile LAB=/lab CIRCLEHOME="$1" > make.log 2>&1 || { cat make.log; exit 1; }
+make -s -j"$(nproc)" -f /lab/src/bare/Makefile LAB=/lab CIRCLEHOME="$1" > make.log 2>&1 || { cat make.log; exit 1; }
 mv kernel8*.img kernel8.img 2> /dev/null || true                # Circle calls it by its board
 [ -s kernel8.img ] || { echo "there is no program" >&2; exit 1; }
 

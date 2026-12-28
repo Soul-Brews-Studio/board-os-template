@@ -9,6 +9,8 @@ mkdir -p "$tmp/files/usr/bin" "$tmp/files/etc/rc.d" "$tmp/bin"
 cp /work/egg/egg "$tmp/files/usr/bin/egg"
 chmod 755 "$tmp/files/etc/init.d/egg" "$tmp/files/usr/bin/egg"
 ln -s ../init.d/egg "$tmp/files/etc/rc.d/S11egg"
+# "Keep the group" on a folder of this computer passes to every new folder in it, and would end up on the card
+find /work/openwrt "$tmp" -type d -perm -2000 -exec chmod g-s {} +
 make -C /work/openwrt image PROFILE=rpi-3 FILES="$tmp/files" BIN_DIR="$tmp/bin" PACKAGES="$(sed 's/#.*//' /lab/small-linux/packages.txt | xargs)" \
   > /work/small-linux.log 2>&1 || { tail -40 /work/small-linux.log; exit 1; }
 cp "$tmp"/bin/*.manifest /work/out/small-linux.packages

@@ -2,9 +2,13 @@
 _list:
     @just --list --unsorted
 
-# Make the cards: all, or full-linux, small-linux, bare-metal
+# Make the cards: all at once, or only full-linux, small-linux, bare-metal
 build system="all":
     ./build {{system}}
+
+# The same with a second computer: just build-with USER@HOST [FOLDER]
+build-with host *folder:
+    ./build-with {{host}} {{folder}}
 
 # Start a card in the emulated Pi, for example: just run small-linux --word HELLO
 run system *options:

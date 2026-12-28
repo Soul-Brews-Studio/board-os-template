@@ -22,7 +22,7 @@ You need docker with buildx, git, curl and a 64-bit x86 computer. Nothing gets i
 ```
 
 Without a name, `./build` and `./prove` do all three. With [just](https://just.systems), `just` lists every command, and `just bench` measures
-how fast your computer makes the cards.
+how fast your computer makes the cards. `./build-with USER@HOST` shares the work with a second computer.
 
 ## Make it yours
 

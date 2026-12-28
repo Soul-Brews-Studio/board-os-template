@@ -1,0 +1,29 @@
+#!/usr/bin/env bash
+# Two computers make the three cards together:   ./build-with USER@HOST [FOLDER]
+#
+# The other one makes bare-metal and small-linux, this one full-linux, whose card is too large to send around. FOLDER is a checkout of this
+# repository over there, the same path as here if you do not name it. Both must have the same commit: push first.
+# DOCKER_OPTIONS_THERE="--network host" if names resolve slowly inside docker over there (see ./build).
+set -euo pipefail
+cd "$(dirname "$0")"
+[ $# -ge 1 ] || { sed -n '2,6p' "$0"; exit 2; }
+host=$1 folder=${2:-$PWD}
+there() { ssh -o BatchMode=yes "$host" "cd '$folder' && $1"; }
+here=$(git rev-parse HEAD)
+[ -z "$(git status --porcelain)" ] || { echo "There are changes without a commit here: $host cannot know them"; exit 1; }
+theirs=$(there "git pull -q --ff-only && git rev-parse HEAD && git status --porcelain")
+[ "$theirs" = "$here" ] || { echo "$host has another state than $here: $theirs"; exit 1; }
+begin=$SECONDS
+mkdir -p .work/out
+(
+  there "DOCKER_OPTIONS='${DOCKER_OPTIONS_THERE:-}' ./build small-ones" > .work/there.log 2>&1
+  for card in bare-metal small-linux; do
+    scp -q -o BatchMode=yes "$host:$folder/.work/out/$card.img" "$host:$folder/.work/out/$card.sha256" .work/out/
+  done
+  echo "$host: bare-metal and small-linux are here after $((SECONDS - begin)) s"
+) & other=$!
+./build full-linux || { wait "$other" || true; exit 1; }
+echo "$(uname -n): full-linux after $((SECONDS - begin)) s"
+wait "$other" || { tail -n 20 .work/there.log; echo "FAILED  on $host"; exit 1; }
+(cd .work/out && cat bare-metal.sha256 small-linux.sha256 full-linux.sha256 | sha256sum -c)
+echo "all three cards after $((SECONDS - begin)) s"
