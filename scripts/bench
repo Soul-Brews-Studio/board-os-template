@@ -1,15 +1,15 @@
 #!/usr/bin/env bash
-# How fast this computer makes the three cards, each time from nothing:   ./bench [ROUNDS]
+# How fast this computer makes the three cards, each time from nothing:   scripts/bench [ROUNDS]
 #
 # First each alone, then all three at the same time. The tool box and the downloads come first and do not count, only Circle's source (a few
-# seconds) comes over the network within the measured time. CPUS=4 ./bench keeps it to four cores. Each round stays in .work/bench/.
+# seconds) comes over the network within the measured time. CPUS=4 scripts/bench keeps it to four cores. Each round stays in .work/bench/.
 set -euo pipefail
-cd "$(dirname "$0")"
+cd "$(dirname "$0")/.."
 rounds=${1:-2}
 echo "$(uname -n): $(sed -n 's/^model name[^:]*: //p' /proc/cpuinfo | head -1), $(nproc) threads, commit $(git rev-parse --short HEAD)"
-made=$(./build tools 2>&1) || { tail -15 <<< "$made"; echo "FAILED  the tool box"; exit 1; }
-./build downloads
-[ -d .work/download/openwrt-packages ] || ./build small-linux > /dev/null       # gets OpenWrt's packages
+made=$(scripts/build tools 2>&1) || { tail -15 <<< "$made"; echo "FAILED  the tool box"; exit 1; }
+scripts/build downloads
+[ -d .work/download/openwrt-packages ] || scripts/build small-linux > /dev/null       # gets OpenWrt's packages
 new() {                                                        # an empty place to build in, with the downloads
   at=$PWD/.work/bench/$(date +%Y%m%d-%H%M%S-%N)
   mkdir -p "$at"
@@ -18,7 +18,7 @@ new() {                                                        # an empty place 
 measure() {                                                    # measure ROUND SYSTEM
   local load begin ms
   load=$(cut -d' ' -f1 /proc/loadavg) begin=$(date +%s%N)
-  BOARD_OS_WORK=$at ./build "$2" > "$at/$2.log" 2>&1 || { tail -15 "$at/$2.log"; echo "FAILED  $2: $at/$2.log"; exit 1; }
+  BOARD_OS_WORK=$at scripts/build "$2" > "$at/$2.log" 2>&1 || { tail -15 "$at/$2.log"; echo "FAILED  $2: $at/$2.log"; exit 1; }
   ms=$((($(date +%s%N) - begin) / 1000000))
   printf 'round %d  %-12s %4d.%d s   load before: %s\n' "$1" "$2" $((ms / 1000)) $((ms % 1000 / 100)) "$load"
 }
