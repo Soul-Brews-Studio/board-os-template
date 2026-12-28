@@ -1,5 +1,6 @@
 # Read by the three make-card.sh: what they have in common.
 # shellcheck shell=bash
+umask 022
 export SOURCE_DATE_EPOCH=1767225600 TZ=UTC LC_ALL=C
 
 start_of() {                                                   # start_of IMAGE N: where partition N (from 1) begins, in bytes
